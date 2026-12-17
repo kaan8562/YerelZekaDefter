@@ -20,7 +20,20 @@ from main import FRONTEND_DIST, app
 
 HOST = "127.0.0.1"
 PREFERRED_PORT = int(os.getenv("NOTES_PORT", "8765"))
-STORAGE_PATH = Path(os.getenv("XDG_DATA_HOME", "~/.local/share")).expanduser() / "notepad-localai"
+
+
+def _storage_path() -> Path:
+    """Tarayıcı deposu (localStorage) için platforma uygun kalıcı klasör."""
+    if sys.platform == "win32":
+        base = Path(os.getenv("LOCALAPPDATA", "~/AppData/Local")).expanduser()
+    elif sys.platform == "darwin":
+        base = Path("~/Library/Application Support").expanduser()
+    else:
+        base = Path(os.getenv("XDG_DATA_HOME", "~/.local/share")).expanduser()
+    return base / "notepad-localai"
+
+
+STORAGE_PATH = _storage_path()
 
 
 def find_free_port(preferred: int) -> int:

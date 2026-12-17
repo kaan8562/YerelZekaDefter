@@ -10,6 +10,7 @@ from __future__ import annotations
 import os
 import shutil
 import tempfile
+import time
 from datetime import datetime
 from pathlib import Path
 
@@ -153,12 +154,39 @@ def write_text_atomic(root: Path, target_path: str | Path, content: str) -> Path
         with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as fh:
             fh.write(content)
         if path.exists():
-            shutil.copymode(path, tmp_name)
-        os.replace(tmp_name, path)
+            try:
+                shutil.copymode(path, tmp_name)
+            except OSError:
+                pass  # izinler kopyalanamazsa (ör. Windows) yazmaya devam et
+        _replace_with_retry(tmp_name, path)
     except Exception:
         Path(tmp_name).unlink(missing_ok=True)
         raise
     return path
+
+
+def _replace_with_retry(src: str, dst: Path, attempts: int = 5, delay: float = 0.2) -> None:
+    """os.replace çağrısını yapar. Windows'ta hedef dosya başka bir program
+    (Word, antivirüs, eşzamanlama istemcisi vb.) tarafından açıksa PermissionError
+    oluşabilir; kısa süreli kilitler için birkaç kez yeniden dener, olmazsa
+    anlaşılır bir HTTP 423 hatası verir."""
+    for attempt in range(attempts):
+        try:
+            os.replace(src, dst)
+            return
+        except PermissionError as exc:
+            if attempt < attempts - 1:
+                time.sleep(delay * (attempt + 1))
+                continue
+            raise HTTPException(
+                status.HTTP_423_LOCKED,
+                f"'{dst.name}' dosyasına yazılamadı: dosya başka bir program tarafından "
+                "kullanılıyor veya yazma izni yok. Dosyayı kapatıp tekrar deneyin.",
+            ) from exc
+        except OSError as exc:
+            raise HTTPException(
+                status.HTTP_500_INTERNAL_SERVER_ERROR, f"Dosya kaydedilemedi: {exc.strerror or exc}"
+            ) from exc
 
 
 def backup_file(root: Path, source: Path) -> Path:
