@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Yerel AI Not Düzenleyici</title>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">📝 Not Düzenleyici</div>
+      <form id="folder-form" class="folder-form" autocomplete="off">
+        <input id="folder-input" type="text" placeholder="Klasör yolu, ör. ~/Belgeler/notlar" spellcheck="false" />
+        <button type="button" id="pick-folder" class="btn" hidden title="Klasör seç">📂 Seç</button>
+        <button type="submit" class="btn btn-primary">Aç</button>
+      </form>
+      <div id="health" class="health health-unknown" role="status" title="">
+        <span class="dot"></span><span id="health-text">Kontrol ediliyor…</span>
+      </div>
+    </header>
+
+    <div id="ollama-banner" class="banner" hidden></div>
+
+    <main class="layout">
+      <aside class="sidebar">
+        <div class="sidebar-head">
+          <button id="up-dir" class="btn btn-small" title="Üst klasör" disabled>⬆</button>
+          <span id="dir-label" class="dir-label">Klasör seçilmedi</span>
+          <button id="refresh" class="btn btn-small" title="Yenile" disabled>⟳</button>
+        </div>
+        <input id="filter" class="filter" type="search" placeholder="Dosya ara…" />
+        <ul id="file-list" class="file-list"></ul>
+
+        <details class="settings">
+          <summary>Ayarlar</summary>
+          <label>
+            Model
+            <input id="model-input" type="text" list="model-list" spellcheck="false" />
+            <datalist id="model-list"></datalist>
+          </label>
+          <label>
+            Özet kelime eşiği
+            <input id="threshold-input" type="number" min="1" step="50" />
+          </label>
+          <label class="check">
+            <input id="remove-original" type="checkbox" />
+            Dönüştürmeden sonra .txt dosyasını sil (yedek kalır)
+          </label>
+        </details>
+      </aside>
+
+      <section class="content">
+        <div class="toolbar">
+          <div class="file-meta">
+            <span id="file-name" class="file-name">Bir dosya seçin</span>
+            <span id="file-info" class="file-info"></span>
+          </div>
+          <div class="actions">
+            <button id="convert-btn" class="btn" disabled title="Seçili .txt dosyasını Markdown'a çevir">
+              ✨ .md'ye dönüştür
+            </button>
+            <button id="summarize-btn" class="btn" disabled title="Uzun notun başına özet ekle">
+              📌 Özet ekle
+            </button>
+          </div>
+        </div>
+
+        <div class="viewer-wrap">
+          <article id="viewer" class="viewer empty">
+            <p>Soldan bir klasör açın ve bir not seçin.</p>
+          </article>
+          <div id="loading" class="loading" hidden>
+            <div class="spinner"></div>
+            <div id="loading-text" class="loading-text">Yapay zeka çalışıyor…</div>
+            <div id="loading-elapsed" class="loading-elapsed"></div>
+            <div class="loading-hint">Yerel model CPU'da çalışıyorsa bu işlem birkaç dakika sürebilir.</div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div id="toasts" class="toasts" aria-live="polite"></div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
